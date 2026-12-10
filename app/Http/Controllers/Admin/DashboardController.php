@@ -20,6 +20,8 @@ class DashboardController extends Controller
     {
         $monthStart = now()->startOfMonth();
         $monthEnd = now()->endOfMonth();
+        $dailyStart = now()->subDays(13)->startOfDay();
+        $dailyEnd = now()->endOfDay();
 
         $revenueMonth = Appointment::query()
             ->where('status', Appointment::STATUS_COMPLETED)
@@ -27,19 +29,36 @@ class DashboardController extends Controller
             ->whereBetween('starts_at', [$monthStart, $monthEnd])
             ->sum('income_amount');
 
+        $dailyStats = Appointment::query()
+            ->whereBetween('starts_at', [$dailyStart, $dailyEnd])
+            ->selectRaw(
+                'DATE(starts_at) as date, COUNT(*) as count, SUM(CASE WHEN status = ? AND income_recorded_at IS NOT NULL THEN income_amount ELSE 0 END) as revenue',
+                [Appointment::STATUS_COMPLETED],
+            )
+            ->groupByRaw('DATE(starts_at)')
+            ->get()
+            ->keyBy('date');
+
         $daily = collect(CarbonPeriod::create(now()->subDays(13), now()))
-            ->map(function ($day) {
+            ->map(function ($day) use ($dailyStats) {
+                $stats = $dailyStats->get($day->toDateString());
+
                 return [
                     'date' => $day->format('Y-m-d'),
                     'label' => $day->translatedFormat('d M'),
-                    'revenue' => (float) Appointment::query()
-                        ->where('status', Appointment::STATUS_COMPLETED)
-                        ->whereNotNull('income_recorded_at')
-                        ->whereDate('starts_at', $day)
-                        ->sum('income_amount'),
-                    'count' => Appointment::query()->whereDate('starts_at', $day)->count(),
+                    'revenue' => (float) ($stats?->revenue ?? 0),
+                    'count' => (int) ($stats?->count ?? 0),
                 ];
             });
+
+        $barberRevenue = Appointment::query()
+            ->where('status', Appointment::STATUS_COMPLETED)
+            ->whereNotNull('income_recorded_at')
+            ->whereBetween('starts_at', [$monthStart, $monthEnd])
+            ->select('barber_id')
+            ->selectRaw('SUM(income_amount) as revenue')
+            ->groupBy('barber_id')
+            ->pluck('revenue', 'barber_id');
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
@@ -86,11 +105,7 @@ class DashboardController extends Controller
                     'id' => $b->id,
                     'name' => $b->name,
                     'completed' => $b->completed_count,
-                    'revenue' => (float) $b->appointments()
-                        ->where('status', Appointment::STATUS_COMPLETED)
-                        ->whereNotNull('income_recorded_at')
-                        ->whereBetween('starts_at', [$monthStart, $monthEnd])
-                        ->sum('income_amount'),
+                    'revenue' => (float) $barberRevenue->get($b->id, 0),
                 ])
                 ->sortByDesc('revenue')
                 ->values(),

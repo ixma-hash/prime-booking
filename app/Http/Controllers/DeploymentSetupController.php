@@ -8,6 +8,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 class DeploymentSetupController extends Controller
 {
@@ -19,6 +20,16 @@ class DeploymentSetupController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
+        $connectionName = config('database.default');
+        $connectionUrlKey = "database.connections.{$connectionName}.url";
+        $connectionUrl = config($connectionUrlKey);
+        $unpooledUrl = (string) env('DATABASE_URL_UNPOOLED');
+
+        if ($connectionName === 'pgsql' && $unpooledUrl !== '') {
+            config([$connectionUrlKey => $unpooledUrl]);
+            DB::purge($connectionName);
+        }
+
         try {
             $migrationStatus = Artisan::call('migrate', ['--force' => true]);
         } catch (QueryException $exception) {
@@ -26,6 +37,11 @@ class DeploymentSetupController extends Controller
                 'message' => 'Database migrations failed.',
                 'database_error' => $exception->getPrevious()?->getMessage(),
             ], 500);
+        } finally {
+            if ($connectionName === 'pgsql' && $unpooledUrl !== '') {
+                config([$connectionUrlKey => $connectionUrl]);
+                DB::purge($connectionName);
+            }
         }
 
         if ($migrationStatus !== Command::SUCCESS) {

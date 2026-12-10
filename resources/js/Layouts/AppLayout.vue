@@ -92,6 +92,7 @@ function markAllRead() {
                         v-for="item in nav"
                         :key="item.href"
                         :href="item.href"
+                        prefetch="hover"
                         :class="isActive(item)
                             ? 'bg-ink text-white shadow-sm'
                             : 'text-zinc-600 hover:bg-zinc-100 hover:text-ink'"

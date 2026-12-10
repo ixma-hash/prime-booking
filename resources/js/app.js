@@ -21,5 +21,13 @@ createInertiaApp({
     },
     progress: {
         color: '#111111',
+        delay: 200,
+        showSpinner: false,
+    },
+    defaults: {
+        prefetch: {
+            cacheFor: '5s',
+            hoverDelay: 75,
+        },
     },
 });

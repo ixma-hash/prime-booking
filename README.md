@@ -96,7 +96,7 @@ Este proyecto usa el runtime de contenedor de Vercel (Beta) para ejecutar PHP/Ap
    APP_KEY=
    APP_URL=https://tu-dominio.vercel.app
    DB_CONNECTION=pgsql
-   DB_URL=postgresql://usuario:contraseña@host:5432/base?sslmode=require
+   DATABASE_URL=postgresql://usuario:contraseña@host:5432/base?sslmode=require
    SESSION_DRIVER=database
    SESSION_SECURE_COOKIE=true
    CACHE_STORE=database
@@ -104,7 +104,7 @@ Este proyecto usa el runtime de contenedor de Vercel (Beta) para ejecutar PHP/Ap
    LOG_CHANNEL=stderr
    ```
 
-   Genera `APP_KEY` localmente con `php artisan key:generate --show` y cópiala directamente a las variables de Vercel; no la publiques ni la compartas por chat. Usa la URL PostgreSQL que entrega tu proveedor.
+   La integración de Neon configura `DATABASE_URL`. Genera `APP_KEY` localmente con `php artisan key:generate --show` y cópiala directamente a las variables de Vercel; no la publiques ni la compartas por chat.
 3. Ejecuta las migraciones contra la base de producción (`php artisan migrate --force`). Para ello, vincula el CLI de Vercel, descarga las variables a un archivo local ignorado con `vercel env pull .env.vercel`, y ejecuta `php artisan migrate --force --env=vercel`.
 4. Crea el administrador inicial de forma segura: define temporalmente `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL` y `INITIAL_ADMIN_PASSWORD` (mínimo 16 caracteres) solo en `.env.vercel` y ejecuta `php artisan db:seed --class=ProductionDatabaseSeeder --env=vercel`. Este seeder crea solo el administrador inicial, ajustes y servicios; no inserta citas demo ni credenciales compartidas. No agregues esas variables a Vercel; bórralas del archivo local después. Agrega los barberos desde el panel admin.
 5. Si usas WhatsApp Cloud API, configura también las variables `WHATSAPP_*` indicadas arriba.

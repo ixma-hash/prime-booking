@@ -45,6 +45,7 @@ return [
 
     'vercel' => [
         'cron_secret' => env('CRON_SECRET'),
+        'setup_secret' => env('DEPLOY_SETUP_SECRET'),
         'initial_admin_name' => env('INITIAL_ADMIN_NAME'),
         'initial_admin_email' => env('INITIAL_ADMIN_EMAIL'),
         'initial_admin_password' => env('INITIAL_ADMIN_PASSWORD'),

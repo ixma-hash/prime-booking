@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -18,7 +19,16 @@ class DeploymentSetupController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
-        if (Artisan::call('migrate', ['--force' => true]) !== Command::SUCCESS) {
+        try {
+            $migrationStatus = Artisan::call('migrate', ['--force' => true]);
+        } catch (QueryException $exception) {
+            return response()->json([
+                'message' => 'Database migrations failed.',
+                'database_error' => $exception->getPrevious()?->getMessage(),
+            ], 500);
+        }
+
+        if ($migrationStatus !== Command::SUCCESS) {
             return response()->json(['message' => 'Database migrations failed.'], 500);
         }
 

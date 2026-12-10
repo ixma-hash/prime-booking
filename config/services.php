@@ -43,4 +43,11 @@ return [
         'reminder_language' => env('WHATSAPP_REMINDER_LANGUAGE', 'es_EC'),
     ],
 
+    'vercel' => [
+        'cron_secret' => env('CRON_SECRET'),
+        'initial_admin_name' => env('INITIAL_ADMIN_NAME'),
+        'initial_admin_email' => env('INITIAL_ADMIN_EMAIL'),
+        'initial_admin_password' => env('INITIAL_ADMIN_PASSWORD'),
+    ],
+
 ];

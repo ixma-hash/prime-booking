@@ -91,6 +91,34 @@ class WhatsAppAppointmentReminderTest extends TestCase
         $this->assertNull($appointment->fresh()->reminded_at);
     }
 
+    public function test_vercel_cron_endpoint_requires_a_bearer_secret(): void
+    {
+        config('services.vercel.cron_secret', 'long-test-cron-secret');
+
+        $this->getJson('/api/cron/whatsapp-reminders')
+            ->assertUnauthorized()
+            ->assertJson(['message' => 'Unauthorized.']);
+    }
+
+    public function test_vercel_cron_endpoint_dispatches_the_reminder_command_for_a_valid_secret(): void
+    {
+        config([
+            'services.vercel.cron_secret' => 'long-test-cron-secret',
+            'services.whatsapp_cloud.access_token' => 'test-token',
+            'services.whatsapp_cloud.phone_number_id' => '123456789',
+        ]);
+        Http::fake([
+            'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.test']]], 200),
+        ]);
+        $appointment = $this->appointmentWithOptIn();
+
+        $this->getJson('/api/cron/whatsapp-reminders', [
+            'Authorization' => 'Bearer long-test-cron-secret',
+        ])->assertOk()->assertJson(['status' => 'ok']);
+
+        $this->assertNotNull($appointment->fresh()->reminded_at);
+    }
+
     private function appointmentWithOptIn(): Appointment
     {
         return Appointment::factory()->create([

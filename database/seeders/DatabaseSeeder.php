@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,6 +13,10 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        if (app()->environment('production')) {
+            throw new RuntimeException('No uses DatabaseSeeder en producción; ejecuta ProductionDatabaseSeeder para evitar usuarios de demostración.');
+        }
+
         User::query()->updateOrCreate(
             ['email' => 'admin@primebooking.test'],
             [

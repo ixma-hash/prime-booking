@@ -82,3 +82,31 @@ Los recordatorios se envían aproximadamente 5 minutos antes de la cita, solo pa
    ```
 
 Guarda los teléfonos de los clientes en formato internacional con código de país. Si Meta rechaza un envío, queda registrado en el log y no se marca como enviado; el comando puede reintentarlo mientras la cita permanezca en la ventana previa al servicio. `reminded_at` evita envíos duplicados una vez aceptado el envío por Meta.
+
+## Despliegue en Vercel
+
+Este proyecto usa el runtime de contenedor de Vercel (Beta) para ejecutar PHP/Apache. El contenedor es efímero y su sistema de archivos no es persistente; no configures SQLite para producción.
+
+1. Conecta el repositorio de GitHub a un proyecto Vercel y selecciona el preset `Container` si no se detecta automáticamente desde `Dockerfile.vercel`.
+2. Conecta una base PostgreSQL persistente desde Vercel Marketplace (por ejemplo, Neon). En variables de entorno de producción configura:
+
+   ```dotenv
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_KEY=
+   APP_URL=https://tu-dominio.vercel.app
+   DB_CONNECTION=pgsql
+   DB_URL=postgresql://usuario:contraseña@host:5432/base?sslmode=require
+   SESSION_DRIVER=database
+   SESSION_SECURE_COOKIE=true
+   CACHE_STORE=database
+   QUEUE_CONNECTION=database
+   LOG_CHANNEL=stderr
+   ```
+
+   Genera `APP_KEY` localmente con `php artisan key:generate --show` y cópiala directamente a las variables de Vercel; no la publiques ni la compartas por chat. Usa la URL PostgreSQL que entrega tu proveedor.
+3. Ejecuta las migraciones contra la base de producción (`php artisan migrate --force`). Para ello, vincula el CLI de Vercel, descarga las variables a un archivo local ignorado con `vercel env pull .env.vercel`, y ejecuta `php artisan migrate --force --env=vercel`.
+4. Crea el administrador inicial de forma segura: define temporalmente `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL` y `INITIAL_ADMIN_PASSWORD` (mínimo 16 caracteres) solo en `.env.vercel` y ejecuta `php artisan db:seed --class=ProductionDatabaseSeeder --env=vercel`. Este seeder crea solo el administrador inicial, ajustes y servicios; no inserta citas demo ni credenciales compartidas. No agregues esas variables a Vercel; bórralas del archivo local después. Agrega los barberos desde el panel admin.
+5. Si usas WhatsApp Cloud API, configura también las variables `WHATSAPP_*` indicadas arriba.
+
+El endpoint `/api/cron/whatsapp-reminders` está protegido por `CRON_SECRET` y puede ejecutar el comando de recordatorios cuando Vercel lo invoque. Vercel Hobby solo admite tareas programadas una vez al día; para recordatorios cinco minutos antes necesitas una programación cada minuto (plan Pro) o un scheduler externo seguro. No actives el recordatorio hasta configurar esa invocación.

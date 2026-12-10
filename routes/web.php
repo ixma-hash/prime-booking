@@ -19,6 +19,7 @@ use App\Http\Controllers\Client\DashboardController as ClientDashboardController
 use App\Http\Controllers\Client\ProfileController as ClientProfileController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\WhatsAppReminderCronController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,6 +28,9 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/api/cron/whatsapp-reminders', WhatsAppReminderCronController::class)
+    ->middleware('throttle:10,1')
+    ->name('cron.whatsapp-reminders');
 
 Route::get('/reservar', [BookingController::class, 'create'])->name('booking.create');
 Route::get('/reservar/disponibilidad', [BookingController::class, 'availability'])->name('booking.availability');
